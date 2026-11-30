@@ -1,0 +1,45 @@
+# MinGlide
+
+A minimal, privacy-first macOS window-snapping utility. Four fingers left or right snap the focused window to that half of its current display. The menu bar has Pause or Resume, Launch at Login, and Quit. MinGlide is built for Apple Silicon, with macOS 13 as the deployment minimum. See [verification](VERIFICATION.md) for what has been tested on this Mac.
+
+## Install and use
+
+1. Copy the locally built `build/MinGlide.app` to `/Applications` and open it.
+2. In System Settings → Privacy & Security → Accessibility, add or enable MinGlide. Then choose **Resume Gestures** from its menu bar icon. Accessibility is the only privacy permission the app uses.
+3. Test left and right swipes with a blank, resizable window. The Dock and menu bar remain outside the snap area. If a window spans displays, the display with the largest overlap wins. Unsupported windows may stay where they are.
+4. To start automatically at login, choose **Launch at Login**. If macOS requests approval, check System Settings → General → Login Items. Pause lasts for the current run.
+
+If macOS also switches Spaces on a swipe, check System Settings → Trackpad → More Gestures → Swipe between full-screen applications. If you want MinGlide to have the four-finger swipe to itself, choose three fingers for the system gesture or turn that system gesture off. MinGlide passes native input through and makes no changes to your gesture settings.
+
+## Rebuild and sign
+
+On this Mac, with current Xcode Command Line Tools, run:
+
+```sh
+./Tests/run.sh
+./build.sh
+```
+
+The build uses only the local toolchain and writes `build/MinGlide.app`. Quit the installed copy before replacing it. There are no downloaded packages or build-time network requests.
+
+The default signature is ad hoc and uses Hardened Runtime. Keep the installed app at the same path. If you rebuild and macOS stops recognizing its Accessibility grant, remove the old entry and add the replacement. For continuity across code changes, use the same existing Developer ID Application identity for each build:
+
+```sh
+security find-identity -v -p codesigning
+SIGN_IDENTITY='<identity from the listing>' ./build.sh
+codesign -d -r- build/MinGlide.app
+```
+
+This is a local build. If macOS blocks a copy you obtained elsewhere, build from the reviewed source on your Mac.
+
+## Recover or uninstall
+
+- **Trackpad unavailable after sleep or reconnection** — Give the device a few seconds to reconnect. If it stays unavailable, pause and resume MinGlide from the menu. If this persists, quit and reopen MinGlide.
+- **Trackpad API unavailable after a macOS update** — Use native macOS window tiling while checking for a compatibility fix. Resume after rebuilding and repeating the checks in [VERIFICATION.md](VERIFICATION.md).
+- **Uninstall** — Turn off Launch at Login in MinGlide or remove it under System Settings → General → Login Items. Quit the app, remove its Accessibility entry, then move MinGlide.app to Trash.
+
+## Incorporate a Glide compatibility fix
+
+MinGlide incorporates code from [Glide v2.4.0](https://github.com/Vatsal057/Glide/tree/c20557b7aa5f70eccd71677d939492758a1675ee), commit `c20557b7aa5f70eccd71677d939492758a1675ee`, under the [MIT license](LICENSE).
+
+Review the new upstream release and its exact commit first. Compare the changes to `Sources/Gestures/Components/GlideMultitouchBridge.c` and `.h`, `TouchTracker.swift`, and `GestureProcessor.swift`. Port only the compatibility change for device discovery, the callback ABI, lifecycle, or four-finger recognition. Keep the system framework path fixed, retain the release and teardown checks, document the new source commit, and rerun the synthetic tests and the physical checks. MinGlide’s executable is built from the explicit source list in `build.sh`.
