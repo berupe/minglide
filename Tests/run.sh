@@ -7,5 +7,5 @@ xcrun clang -Wall -Wextra -Werror -g -fsanitize=address,undefined Tests/BridgeTe
 "$scratch/bridge-tests"
 xcrun swiftc -O -warnings-as-errors -module-cache-path "$scratch/ModuleCache" \
     -import-objc-header Sources/GlideMultitouchBridge.h \
-    Sources/SwipeRecognizer.swift Sources/WindowSnap.swift Tests/Checks.swift -o "$scratch/checks"
+    Sources/SwipeRecognizer.swift Sources/WindowSnap.swift Sources/SnapMotion.swift Tests/Checks.swift -o "$scratch/checks"
 "$scratch/checks"

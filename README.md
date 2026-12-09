@@ -5,11 +5,17 @@ A minimal, privacy-first macOS window-snapping utility. Four fingers left or rig
 ## Install and use
 
 1. Copy the locally built `build/MinGlide.app` to `/Applications` and open it.
-2. In System Settings → Privacy & Security → Accessibility, add or enable MinGlide. Then choose **Resume Gestures** from its menu bar icon. Accessibility is the only privacy permission the app uses.
+2. In System Settings → Privacy & Security, open **Accessibility**. On macOS 27.0–27.2.x, look for **Device Control and Data Access**, which is a broader system permission. Add and enable the exact copy of MinGlide you opened. Then choose **Resume Gestures** from its menu bar icon. Wait for the menu to say **Gestures active** before testing. [Apple’s explanation of the permission changes](https://developer.apple.com/news/?id=oqng0zjk)
 3. Test left and right swipes with a blank, resizable window. The Dock and menu bar remain outside the snap area. If a window spans displays, the display with the largest overlap wins. Unsupported windows may stay where they are.
 4. To start automatically at login, choose **Launch at Login**. If macOS requests approval, check System Settings → General → Login Items. Pause lasts for the current run.
 
 If macOS also switches Spaces on a swipe, check System Settings → Trackpad → More Gestures → Swipe between full-screen applications. If you want MinGlide to have the four-finger swipe to itself, choose three fingers for the system gesture or turn that system gesture off. MinGlide passes native input through and makes no changes to your gesture settings.
+
+## Motion
+
+Open **Motion** from the menu bar icon. Choose one of the eight styles and adjust **Speed** from 0.5× to 1.5×. **Slow Motion** triples the duration at the selected speed. MinGlide remembers these three choices. Soft Close is the default. Drawer Soft Close includes the 820 ms final glide and the finishing dip.
+
+A second swipe redirects the focused window from its current frame. Reduce Motion in macOS uses an immediate snap. If an app refuses an intermediate size, MinGlide tries the final tile directly. Genie-style uses the window’s position and size, so the effect depends on how small the target app allows its window to get.
 
 ## Rebuild and sign
 
@@ -34,6 +40,7 @@ This is a local build. If macOS blocks a copy you obtained elsewhere, build from
 
 ## Recover or uninstall
 
+- **Permission required even after enabling MinGlide** — Quit MinGlide. In the permission pane, select the MinGlide entry and click **−**. Click **+**, select the current MinGlide.app, and enable it. Reopen that same copy. macOS can keep the entry for an earlier ad hoc signature even when the current build lives at the same path.
 - **Trackpad unavailable after sleep or reconnection** — Give the device a few seconds to reconnect. If it stays unavailable, pause and resume MinGlide from the menu. If this persists, quit and reopen MinGlide.
 - **Trackpad API unavailable after a macOS update** — Use native macOS window tiling while checking for a compatibility fix. Resume after rebuilding and repeating the checks in [VERIFICATION.md](VERIFICATION.md).
 - **Uninstall** — Turn off Launch at Login in MinGlide or remove it under System Settings → General → Login Items. Quit the app, remove its Accessibility entry, then move MinGlide.app to Trash.

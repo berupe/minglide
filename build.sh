@@ -35,7 +35,7 @@ xcrun clang -target "$target" -isysroot "$sdk" -O2 -Wall -Wextra -Werror \
     -c Sources/GlideMultitouchBridge.c -o "$stage/bridge.o"
 xcrun swiftc -target "$target" -sdk "$sdk" -O -whole-module-optimization -warnings-as-errors \
     -module-cache-path "$PWD/build/.ModuleCache" -import-objc-header Sources/GlideMultitouchBridge.h \
-    Sources/main.swift Sources/SwipeRecognizer.swift Sources/WindowSnap.swift "$stage/bridge.o" \
+    Sources/main.swift Sources/SwipeRecognizer.swift Sources/WindowSnap.swift Sources/SnapMotion.swift "$stage/bridge.o" \
     -o "$app/Contents/MacOS/MinGlide"
 cp Info.plist "$app/Contents/Info.plist"
 cp LICENSE "$app/Contents/Resources/LICENSE"

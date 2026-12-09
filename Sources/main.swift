@@ -31,6 +31,18 @@ private final class MinGlide: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let toggle = NSMenuItem(title: "", action: #selector(toggleGestures), keyEquivalent: "")
     private let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private let loginApproval = NSMenuItem(title: "Approve in System Settings → Login Items", action: nil, keyEquivalent: "")
+    private let windowSnap = WindowSnap()
+    private let motionMenu = NSMenu(title: "Motion")
+    private let slowItem = NSMenuItem(title: "Slow Motion", action: #selector(toggleSlowMotion), keyEquivalent: "")
+    private let speedLabel = NSTextField(labelWithString: "")
+    private lazy var speedSlider = NSSlider(value: 1, minValue: 0.5, maxValue: 1.5,
+                                            target: self, action: #selector(changeMotionSpeed(_:)))
+    private let defaults = UserDefaults.standard
+    private var motion: SnapMotion {
+        SnapMotion(rawValue: defaults.string(forKey: "motionStyle") ?? "") ?? .softClose
+    }
+    private var motionSpeed: Double { SnapMotion.speed(defaults.double(forKey: "motionSpeed")) }
+    private var slowMotion: Bool { defaults.bool(forKey: "motionSlow") }
     private var generation: UInt64 = 0
     private var wantsGestures = true
     private var listening = false
@@ -42,11 +54,12 @@ private final class MinGlide: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var removed: io_iterator_t = 0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        defaults.register(defaults: ["motionSpeed": 1.0])
         let menu = NSMenu()
         menu.delegate = self
         let quit = NSMenuItem(title: "Quit MinGlide", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.target = NSApp
-        for item in [status, toggle, .separator(), login, loginApproval, .separator(), quit] {
+        for item in [status, toggle, .separator(), makeMotionMenu(), login, loginApproval, .separator(), quit] {
             menu.addItem(item)
         }
         toggle.target = self
@@ -56,11 +69,14 @@ private final class MinGlide: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
         workspace.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(displayChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
         startInput()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         NSWorkspace.shared.notificationCenter.removeObserver(self)
+        NotificationCenter.default.removeObserver(self)
         stopInput()
         stopWatchingTrackpads()
     }
@@ -82,6 +98,59 @@ private final class MinGlide: NSObject, NSApplicationDelegate, NSMenuDelegate {
             wantsGestures = true
             startInput()
         }
+    }
+
+    private func makeMotionMenu() -> NSMenuItem {
+        let item = NSMenuItem(title: "Motion", action: nil, keyEquivalent: "")
+        motionMenu.autoenablesItems = false
+        for style in SnapMotion.allCases {
+            let choice = NSMenuItem(title: style.rawValue, action: #selector(chooseMotion(_:)), keyEquivalent: "")
+            choice.target = self
+            choice.representedObject = style.rawValue
+            motionMenu.addItem(choice)
+        }
+        motionMenu.addItem(.separator())
+
+        let row = NSView(frame: NSRect(x: 0, y: 0, width: 208, height: 46))
+        speedLabel.frame = NSRect(x: 16, y: 25, width: 176, height: 17)
+        speedSlider.frame = NSRect(x: 16, y: 3, width: 176, height: 22)
+        speedSlider.isContinuous = false
+        speedSlider.setAccessibilityLabel("Animation speed")
+        row.addSubview(speedLabel)
+        row.addSubview(speedSlider)
+        let speedItem = NSMenuItem(title: "Speed", action: nil, keyEquivalent: "")
+        speedItem.view = row
+        motionMenu.addItem(speedItem)
+        slowItem.target = self
+        motionMenu.addItem(slowItem)
+        item.submenu = motionMenu
+        syncMotionMenu()
+        return item
+    }
+
+    @objc private func chooseMotion(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String else { return }
+        defaults.set(name, forKey: "motionStyle")
+        syncMotionMenu()
+    }
+
+    @objc private func changeMotionSpeed(_ sender: NSSlider) {
+        defaults.set(SnapMotion.speed(sender.doubleValue), forKey: "motionSpeed")
+        syncMotionMenu()
+    }
+
+    @objc private func toggleSlowMotion() {
+        defaults.set(!slowMotion, forKey: "motionSlow")
+        syncMotionMenu()
+    }
+
+    private func syncMotionMenu() {
+        for item in motionMenu.items where item.representedObject is String {
+            item.state = item.title == motion.rawValue ? .on : .off
+        }
+        slowItem.state = slowMotion ? .on : .off
+        speedSlider.doubleValue = motionSpeed
+        speedLabel.stringValue = "Speed  " + motionSpeed.formatted(.number.precision(.fractionLength(0...2))) + "×"
     }
 
     @objc private func toggleLogin() {
@@ -109,6 +178,10 @@ private final class MinGlide: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func didWake() {
         sleeping = false
         if wantsGestures { scheduleRestart(retries: 3) }
+    }
+
+    @objc private func displayChanged() {
+        windowSnap.stop()
     }
 
     private func startInput(retries: Int = 0) {
@@ -145,6 +218,7 @@ private final class MinGlide: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func stopInput() {
+        windowSnap.stop()
         pendingRetry?.cancel()
         pendingRetry = nil
         generation &+= 1
@@ -171,7 +245,7 @@ private final class MinGlide: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard listening, capture == generation else { return }
         guard AXIsProcessTrusted() else { return permissionMissing() }
         guard ProcessInfo.processInfo.systemUptime - capturedAt <= 0.25 else { return }
-        WindowSnap.snap(direction)
+        windowSnap.snap(direction, motion: motion, speed: motionSpeed, slow: slowMotion)
     }
 
     private func show(_ title: String) {

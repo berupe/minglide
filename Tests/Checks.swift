@@ -84,6 +84,37 @@ struct Checks {
         precondition(WindowSnap.target(.left, window: primary.frame, screens: screens) == nil)
         precondition(WindowSnap.target(.left, window: CGRect(x: 2200, y: 150, width: 400, height: 300), screens: screens) == nil)
 
+        let usable = CGRect(x: -320, y: -775, width: 1280, height: 750)
+        let floating = CGRect(x: 40, y: -570, width: 540, height: 385)
+        let left = CGRect(x: -320, y: -775, width: 640, height: 750)
+        let right = CGRect(x: 320, y: -775, width: 640, height: 750)
+        let spanning = floating.offsetBy(dx: -500, dy: 15)
+        precondition(SnapMotion.allCases.count == 8)
+        for motion in SnapMotion.allCases {
+            for (from, to) in [(floating, left), (floating, right), (spanning, right), (right, left)] {
+                let bounds = usable.union(from)
+                precondition(motion.frame(at: 0, from: from, to: to, within: usable) == from)
+                precondition(motion.frame(at: 1, from: from, to: to, within: usable) == to)
+                for step in 1..<100 {
+                    let rect = motion.frame(at: Double(step) / 100, from: from, to: to, within: usable)
+                    precondition(rect.width > 0 && rect.height > 0)
+                    precondition(bounds.insetBy(dx: -0.01, dy: -0.01).contains(rect))
+                }
+            }
+        }
+        func drawer(at ms: Double) -> CGRect {
+            SnapMotion.drawer.frame(at: ms / 2572, from: floating, to: right, within: usable)
+        }
+        precondition(abs(drawer(at: 646).minX - (floating.minX + 0.76 * (right.minX - floating.minX))) < 0.001)
+        precondition(abs(drawer(at: 1292).minX - (floating.minX + 0.85 * (right.minX - floating.minX))) < 0.001)
+        precondition(drawer(at: 2112) == right)
+        precondition(abs(drawer(at: 2250).minY - right.minY - 2.5) < 0.001)
+        precondition(abs(drawer(at: 2250).maxY - right.maxY) < 0.001)
+        precondition(drawer(at: 2572) == right)
+        precondition(SnapMotion.speed(0.1) == 0.5 && SnapMotion.speed(2) == 1.5)
+        precondition(SnapMotion.speed(.nan) == 1)
+        precondition(abs(SnapMotion.softClose.duration(speed: 0.5, slow: true) - 1.8) < 0.001)
+
         let iterations = 10_000
         let start = DispatchTime.now().uptimeNanoseconds
         for _ in 0..<iterations {
@@ -91,6 +122,6 @@ struct Checks {
             precondition(swipe(&recognizer, dx: 0.016) == [.right])
         }
         let elapsed = DispatchTime.now().uptimeNanoseconds - start
-        print("Swipe and display checks passed. Synthetic recognition: \(Double(elapsed) / Double(iterations) / 1000) µs per sequence.")
+        print("Swipe, display and motion checks passed. Synthetic recognition: \(Double(elapsed) / Double(iterations) / 1000) µs per sequence.")
     }
 }
