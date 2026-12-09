@@ -3,7 +3,8 @@ import Dispatch
 
 @main
 struct Checks {
-    static func main() {
+    @MainActor
+    static func main() async {
         let starts: [Float] = [0.25, 0.37, 0.49, 0.61]
 
         func frame(_ recognizer: inout SwipeRecognizer, x: Float = 0, y: Float = 0,
@@ -115,6 +116,8 @@ struct Checks {
         precondition(SnapMotion.speed(.nan) == 1)
         precondition(abs(SnapMotion.softClose.duration(speed: 0.5, slow: true) - 1.8) < 0.001)
 
+        await checkSnapCompletion()
+
         let iterations = 10_000
         let start = DispatchTime.now().uptimeNanoseconds
         for _ in 0..<iterations {
@@ -122,6 +125,73 @@ struct Checks {
             precondition(swipe(&recognizer, dx: 0.016) == [.right])
         }
         let elapsed = DispatchTime.now().uptimeNanoseconds - start
-        print("Swipe, display and motion checks passed. Synthetic recognition: \(Double(elapsed) / Double(iterations) / 1000) µs per sequence.")
+        print("Swipe, display, motion and completion checks passed. Synthetic recognition: \(Double(elapsed) / Double(iterations) / 1000) µs per sequence.")
+    }
+
+    @MainActor
+    private static func checkSnapCompletion() async {
+        let original = CGRect(x: 700, y: 70, width: 720, height: 690)
+        let target = CGRect(x: 0, y: 25, width: 680, height: 750)
+
+        await WindowSnap.completeTile(
+            from: original, to: target, isFocused: { true }, readFrame: { target },
+            setSize: { _ in preconditionFailure("A settled size should not be rewritten") },
+            setPosition: { _ in preconditionFailure("A settled position should not be rewritten") },
+            wait: { preconditionFailure("A settled frame should finish immediately") }
+        )
+
+        var actual = original
+        var pendingSize: CGSize?
+        var pendingOrigin: CGPoint?
+        var waits = 0
+        await WindowSnap.completeTile(
+            from: original, to: target, isFocused: { true }, readFrame: { actual },
+            setSize: { size in
+                precondition(size == target.size && pendingSize == nil)
+                pendingSize = size
+                return true
+            },
+            setPosition: { origin in
+                precondition(actual.size == target.size && origin == target.origin && pendingOrigin == nil)
+                pendingOrigin = origin
+                return true
+            },
+            wait: {
+                waits += 1
+                if waits == 3 { actual.size = pendingSize! }
+                if waits == 4 { actual.origin = pendingOrigin! }
+            }
+        )
+        precondition(actual == target && waits == 4)
+
+        actual = CGRect(x: 500, y: 40, width: 700, height: 740)
+        waits = 0
+        await WindowSnap.completeTile(
+            from: original, to: target, isFocused: { true }, readFrame: { actual },
+            setSize: { size in
+                if size == original.size { actual.size = size }
+                return true // Acknowledge the target size but clamp to the app's minimum.
+            },
+            setPosition: { origin in
+                precondition(origin == original.origin)
+                actual.origin = origin
+                return true
+            },
+            wait: { waits += 1 }
+        )
+        precondition(actual == original && waits == 3)
+
+        actual = CGRect(origin: original.origin, size: target.size)
+        var focused = true
+        await WindowSnap.completeTile(
+            from: original, to: target, isFocused: { focused }, readFrame: { actual },
+            setSize: { _ in preconditionFailure("Focus loss should not cause a rollback") },
+            setPosition: { origin in
+                precondition(focused && origin == target.origin)
+                return true
+            },
+            wait: { focused = false }
+        )
+        precondition(!focused && actual.origin == original.origin)
     }
 }

@@ -19,6 +19,7 @@ final class WindowSnap {
 
     private var animation: Animation?
     private var timer: Timer?
+    private var completion: Task<Void, Never>?
 
     nonisolated static func target(_ direction: SwipeDirection, window: CGRect, screens: [(frame: CGRect, visible: CGRect)]) -> CGRect? {
         layout(direction, window: window, screens: screens)?.target
@@ -77,7 +78,7 @@ final class WindowSnap {
                              usable: layout.usable, motion: motion, duration: motion.duration(speed: speed, slow: slow),
                              startedAt: ProcessInfo.processInfo.systemUptime, lastFrame: original)
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            Self.finish(next)
+            finish(next)
             return
         }
         animation = next
@@ -93,6 +94,8 @@ final class WindowSnap {
         timer?.invalidate()
         timer = nil
         animation = nil
+        completion?.cancel()
+        completion = nil
     }
 
     private func advance() {
@@ -110,7 +113,7 @@ final class WindowSnap {
 
         if final {
             stop()
-            Self.finish(active)
+            finish(active)
             return
         }
 
@@ -119,7 +122,7 @@ final class WindowSnap {
         if (sizeChanged && !Self.resize(active.window, to: nextFrame.size))
             || !Self.writePosition(active.window, nextFrame.origin) {
             stop()
-            if AXIsProcessTrusted(), Self.isFocused(active) { Self.finish(active) }
+            if AXIsProcessTrusted(), Self.isFocused(active) { finish(active) }
             return
         }
         active.lastFrame.origin = nextFrame.origin
@@ -139,34 +142,69 @@ final class WindowSnap {
         return CFEqual(window, active.window)
     }
 
-    private static func finish(_ active: Animation) {
-        let window = active.window
-        let desired = active.target
-        let original = active.original
-        // Check the resulting size before moving a window an app constrains.
-        // Some apps move while resizing, so restore the original frame on
-        // failure where the target still accepts AX setters.
-        guard isFocused(active) else { return }
-        if resize(window, to: desired.size),
-           isFocused(active),
-           writePosition(window, desired.origin),
-           let actual = frame(window), approximatelyEqual(actual, desired) { return }
-
-        if let actual = frame(window), !approximatelyEqual(actual, original), AXIsProcessTrusted(), isFocused(active) {
-            if !close(actual.width, original.width) || !close(actual.height, original.height) {
-                _ = writeSize(window, original.size)
-            }
-            _ = writePosition(window, original.origin)
+    private func finish(_ active: Animation) {
+        completion = Task { [weak self] in
+            await Self.completeTile(
+                from: active.original, to: active.target,
+                isFocused: { Self.isFocused(active) },
+                readFrame: { Self.frame(active.window) },
+                setSize: { Self.writeSize(active.window, $0) },
+                setPosition: { Self.writePosition(active.window, $0) }
+            )
+            if !Task.isCancelled { self?.completion = nil }
         }
+    }
+
+    static func completeTile(
+        from original: CGRect, to desired: CGRect,
+        isFocused: () -> Bool,
+        readFrame: () -> CGRect?,
+        setSize: (CGSize) -> Bool,
+        setPosition: (CGPoint) -> Bool,
+        wait: () async -> Void = { try? await Task.sleep(for: .milliseconds(40)) }
+    ) async {
+        func canContinue() -> Bool { !Task.isCancelled && isFocused() }
+        guard canContinue() else { return }
+        let before = readFrame()
+        if let before, approximatelyEqual(before, desired) { return }
+
+        var waitsLeft = 4
+        func observe(reserving reserve: Int, until matches: (CGRect) -> Bool) async -> Bool {
+            while canContinue() {
+                if let actual = readFrame(), matches(actual) { return true }
+                guard waitsLeft > reserve else { return false }
+                waitsLeft -= 1
+                await wait()
+            }
+            return false
+        }
+
+        // Some apps acknowledge the resize before reporting it. Confirm the
+        // size before moving, and reserve a read for an asynchronous move.
+        if (before.map { sameSize($0.size, desired.size) } == true || setSize(desired.size)),
+           await observe(reserving: 1, until: { sameSize($0.size, desired.size) }),
+           canContinue(),
+           setPosition(desired.origin),
+           await observe(reserving: 0, until: { approximatelyEqual($0, desired) }) {
+            return
+        }
+
+        guard canContinue(), let actual = readFrame(),
+              !approximatelyEqual(actual, desired), !approximatelyEqual(actual, original) else { return }
+        if !sameSize(actual.size, original.size) { _ = setSize(original.size) }
+        if canContinue() { _ = setPosition(original.origin) }
     }
 
     private nonisolated static func close(_ lhs: CGFloat, _ rhs: CGFloat) -> Bool {
         abs(lhs - rhs) <= 1
     }
 
-    private nonisolated static func approximatelyEqual(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
-        close(lhs.minX, rhs.minX) && close(lhs.minY, rhs.minY) &&
+    private nonisolated static func sameSize(_ lhs: CGSize, _ rhs: CGSize) -> Bool {
         close(lhs.width, rhs.width) && close(lhs.height, rhs.height)
+    }
+
+    private nonisolated static func approximatelyEqual(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
+        close(lhs.minX, rhs.minX) && close(lhs.minY, rhs.minY) && sameSize(lhs.size, rhs.size)
     }
 
     private static func read(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
@@ -200,7 +238,7 @@ final class WindowSnap {
 
     private static func resize(_ window: AXUIElement, to requested: CGSize) -> Bool {
         guard writeSize(window, requested), let accepted = size(window) else { return false }
-        return close(accepted.width, requested.width) && close(accepted.height, requested.height)
+        return sameSize(accepted, requested)
     }
 
     private static func writeSize(_ window: AXUIElement, _ size: CGSize) -> Bool {
