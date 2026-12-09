@@ -6,7 +6,7 @@ A minimal, privacy-first macOS window-snapping utility. Four fingers left or rig
 
 Paste this into Claude Code or Codex on an Apple Silicon Mac:
 
-> Clone https://github.com/berupe/minglide at tag v1.0. Read install.sh and the app’s code, tell me in two lines what it does, and check that nothing in it connects to the internet, downloads anything, or records what I do. If it’s clean, run install.sh and walk me through turning on the permission.
+> Clone https://github.com/berupe/minglide at tag v1.1.2. Read install.sh and the app’s code, tell me in two lines what it does, and check that nothing in it connects to the internet, downloads anything, or records what I do. If it’s clean, run install.sh and walk me through turning on the permission.
 
 Or run `./install.sh` yourself. It runs the checks, builds the app, copies it to `/Applications`, and opens the permission pane. Then follow steps 2–3 below.
 
