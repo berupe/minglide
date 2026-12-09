@@ -6,9 +6,7 @@ enum SnapMotion: String, CaseIterable {
     case magneticCatch = "Magnetic Catch"
     case cushionedSpring = "Cushioned Spring"
     case arc = "Arc"
-    case tuckAndExpand = "Tuck and Expand"
     case pullback = "Pullback"
-    case genie = "Genie-style"
     case drawer = "Drawer Soft Close"
 
     var duration: TimeInterval {
@@ -17,10 +15,8 @@ enum SnapMotion: String, CaseIterable {
         case .magneticCatch: 0.320
         case .cushionedSpring: 0.420
         case .arc: 0.400
-        case .tuckAndExpand: 0.440
         case .pullback: 0.375
-        case .genie: 0.680
-        case .drawer: 2.572
+        case .drawer: 2.112
         }
     }
 
@@ -40,10 +36,6 @@ enum SnapMotion: String, CaseIterable {
         var travel = Self.easeOut(t)
         var resize = travel
         var down: CGFloat = 0
-        var squeeze: CGFloat = 0
-        var shorten: CGFloat = 0
-        var edgeAnchored = false
-        var seat: CGFloat = 0
 
         switch self {
         case .softClose:
@@ -60,40 +52,20 @@ enum SnapMotion: String, CaseIterable {
             travel = Self.smooth(t)
             resize = Self.smooth(Self.unit((t - 0.25) / 0.75))
             down = usable.height * 0.14 * Self.swell(t)
-        case .tuckAndExpand:
-            travel = Self.smooth(t)
-            resize = Self.smooth(Self.unit((t - 0.23) / 0.77))
-            squeeze = min(start.width, end.width) * 0.28 * Self.swell(t)
         case .pullback:
             let turn: CGFloat = 0.24
             let advance = Self.unit((t - turn) / (1 - turn))
             travel = t < turn ? -0.16 * Self.smooth(t / turn) : -0.16 + 1.16 * Self.easeOut(Self.smooth(advance))
             resize = Self.smooth(advance)
-        case .genie:
-            let narrowing = Self.swell(Self.unit(t / 0.86))
-            travel = Self.easeOut(Self.unit(t / 0.68))
-            resize = Self.smooth(Self.unit((t - 0.28) / 0.72))
-            squeeze = min(start.width, end.width) * 0.35 * narrowing
-            shorten = min(start.height, end.height) * 0.31 * narrowing
-            edgeAnchored = true
         case .drawer:
-            let ms = t * 2572
-            travel = Self.drawerProgress(ms)
+            travel = Self.drawerProgress(t * CGFloat(duration * 1000))
             resize = travel
-            if ms > 2112 {
-                let settle = Self.unit((ms - 2112) / 460)
-                let ease = (CGFloat(0), CGFloat(0), CGFloat(0.58), CGFloat(1))
-                seat = 2.5 * (settle < 0.30
-                    ? Self.bezier(settle / 0.30, ease)
-                    : 1 - Self.bezier((settle - 0.30) / 0.70, ease))
-            }
         }
 
-        let width = Self.mix(start.width, end.width, by: resize) - squeeze
-        let height = Self.mix(start.height, end.height, by: resize) - shorten - seat
+        let width = Self.mix(start.width, end.width, by: resize)
+        let height = Self.mix(start.height, end.height, by: resize)
         let x = Self.mix(start.minX, end.minX, by: travel)
-            + (edgeAnchored ? (end.midX < usable.midX ? squeeze : 0) : squeeze / 2)
-        let y = Self.mix(start.minY, end.minY, by: resize) + down + shorten / 2 + seat
+        let y = Self.mix(start.minY, end.minY, by: resize) + down
         // A window that began across displays can keep its starting footprint.
         // Extra movement stays inside the selected display and that footprint.
         let bounds = usable.union(start)

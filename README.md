@@ -21,9 +21,11 @@ If macOS also switches Spaces on a swipe, check System Settings → Trackpad →
 
 ## Motion
 
-Open **Motion** from the menu bar icon. Choose one of the eight styles and adjust **Speed** from 0.5× to 1.5×. **Slow Motion** triples the duration at the selected speed. MinGlide remembers these three choices. Soft Close is the default. Drawer Soft Close includes the 820 ms final glide and the finishing dip.
+Open **Motion** from the menu bar icon. Choose one of the six styles and adjust **Speed** from 0.5× to 1.5×. **Slow Motion** triples the duration at the selected speed. MinGlide remembers these three choices. Soft Close is the default. Drawer Soft Close finishes at the tile after its 820 ms final glide.
 
-A second swipe redirects the focused window from its current frame. Reduce Motion in macOS uses an immediate snap. If an app refuses an intermediate size, MinGlide tries the final tile directly. Genie-style uses the window’s position and size, so the effect depends on how small the target app allows its window to get.
+A second swipe redirects the focused window from its current frame. Reduce Motion in macOS uses an immediate snap. If an app refuses an intermediate size, MinGlide tries the final tile directly.
+
+If a swipe also goes Back in the current app, try setting **Swipe between pages** to **Off** under **System Settings → Trackpad → More Gestures**.
 
 ## Rebuild and sign
 

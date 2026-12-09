@@ -90,28 +90,33 @@ struct Checks {
         let left = CGRect(x: -320, y: -775, width: 640, height: 750)
         let right = CGRect(x: 320, y: -775, width: 640, height: 750)
         let spanning = floating.offsetBy(dx: -500, dy: 15)
-        precondition(SnapMotion.allCases.count == 8)
+        let larger = CGRect(x: -280, y: -820, width: 930, height: 805)
+        precondition(SnapMotion.allCases.count == 6)
+        precondition(SnapMotion(rawValue: "Genie-style") == nil)
+        precondition(SnapMotion(rawValue: "Tuck and Expand") == nil)
         for motion in SnapMotion.allCases {
-            for (from, to) in [(floating, left), (floating, right), (spanning, right), (right, left)] {
+            for (from, to) in [(floating, left), (floating, right), (spanning, right), (right, left), (larger, left)] {
                 let bounds = usable.union(from)
                 precondition(motion.frame(at: 0, from: from, to: to, within: usable) == from)
                 precondition(motion.frame(at: 1, from: from, to: to, within: usable) == to)
+                var previous = from
                 for step in 1..<100 {
                     let rect = motion.frame(at: Double(step) / 100, from: from, to: to, within: usable)
                     precondition(rect.width > 0 && rect.height > 0)
                     precondition(bounds.insetBy(dx: -0.01, dy: -0.01).contains(rect))
+                    precondition((min(previous.width, to.width) - 0.01...max(previous.width, to.width) + 0.01).contains(rect.width))
+                    precondition((min(previous.height, to.height) - 0.01...max(previous.height, to.height) + 0.01).contains(rect.height))
+                    previous = rect
                 }
             }
         }
         func drawer(at ms: Double) -> CGRect {
-            SnapMotion.drawer.frame(at: ms / 2572, from: floating, to: right, within: usable)
+            SnapMotion.drawer.frame(at: ms / 2112, from: floating, to: right, within: usable)
         }
         precondition(abs(drawer(at: 646).minX - (floating.minX + 0.76 * (right.minX - floating.minX))) < 0.001)
         precondition(abs(drawer(at: 1292).minX - (floating.minX + 0.85 * (right.minX - floating.minX))) < 0.001)
         precondition(drawer(at: 2112) == right)
-        precondition(abs(drawer(at: 2250).minY - right.minY - 2.5) < 0.001)
-        precondition(abs(drawer(at: 2250).maxY - right.maxY) < 0.001)
-        precondition(drawer(at: 2572) == right)
+        precondition(SnapMotion.drawer.duration == 2.112)
         precondition(SnapMotion.speed(0.1) == 0.5 && SnapMotion.speed(2) == 1.5)
         precondition(SnapMotion.speed(.nan) == 1)
         precondition(abs(SnapMotion.softClose.duration(speed: 0.5, slow: true) - 1.8) < 0.001)

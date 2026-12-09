@@ -19,6 +19,12 @@ Reviewed Glide v2.4.0 at commit `c20557b7aa5f70eccd71677d939492758a1675ee` from 
 - **Failure handling.** Start, resume, menu open and attempted snaps check AX where relevant. After revocation, the next such check stops the listener. Revocation while idle may leave the listener attached until a check occurs. It cannot send a window change without a fresh trust check, and AX enforces its own permission. An unavailable framework or required symbol leaves gestures off. Invalid callback data cancels the chord or disables capture. Sleep stops capture. Wake and default-device re-enumeration use notifications and a bounded retry. Pause and quit unregister the callback and stop and release the device. The system framework stays mapped until exit to accommodate callbacks that were already in flight.
 - **Compatibility.** The private touch ABI can change while keeping the same exported symbols. Symbol presence and bounds checks mitigate only detectable changes. The default device and the I/O Registry device class used for reconnection follow local macOS behavior. External trackpad selection and recovery require real-hardware confirmation. Because input passes through, macOS or another gesture utility may also act on a matching swipe. Cross-app window resizing is subject to the target app's size, timing and position constraints. MinGlide checks the result and attempts to restore the original frame when a snap is rejected, within what the target app supports.
 
+## MinGlide 1.1.2 motion simplification
+
+- The user reported that, with page swipes off, Back navigation appeared to stop while Drawer Soft Close still returned to the starting frame. Soft Close held in the same ChatGPT window. Genie-style also failed, and Tuck and Expand triggered an in-app tray change.
+- The six bundled motions now move the window size directly toward the target size. Drawer keeps its 820 ms final glide and ends at the tile. Genie-style and Tuck and Expand fall back to the default Soft Close if either was saved in preferences.
+- The signed 1.1.2 bundle launched in place. The synthetic tests passed and verify that every remaining motion advances its width and height toward the target without reversing. Drawer acceptance in the ChatGPT window still needs a physical swipe.
+
 ## MinGlide 1.1.1 snap completion
 
 - The reported case shows the ChatGPT window move to the left tile and then return to its starting frame. MinGlide 1.1.0 restored the original frame if its immediate final Accessibility read differed from the request.
