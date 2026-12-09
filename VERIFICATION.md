@@ -24,7 +24,7 @@ Reviewed Glide v2.4.0 at commit `c20557b7aa5f70eccd71677d939492758a1675ee` from 
 - Motion updates use the existing Accessibility window position and size calls. A timer runs only during an active transition. Pause, quit, sleep and display changes cancel the timer. Normal window focus is checked before applying an animated frame. A second swipe reads a fresh frame.
 - The app stores only three new local preferences, the motion style, speed and Slow Motion setting. The existing permission is sufficient for the implemented code path. The rebuild has a new ad hoc signature, so macOS may retain a stale Accessibility entry until it is removed and re-added.
 - The synthetic suite passed for all eight profiles in both directions, including exact endpoint placement, display bounds, the retimed drawer keyframes and finishing dip, and speed scaling. The rebuilt arm64 bundle passed strict signature verification with an empty entitlement payload. The new bundle was relaunched in place, and a process snapshot showed zero Internet sockets.
-- The user reported that snapping worked after re-adding the app under the 1.0.0 build. The motion update requires a fresh hands-on check with a blank document. Test the menu and slider, both directions, a mid-animation reversal, a minimum-size window, and Reduce Motion.
+- The user confirmed the app was working after re-adding the permission and restarting 1.1.0. The remaining hands-on checks are the menu and slider, each direction with the new motion profiles, a mid-animation reversal, a minimum-size window, and Reduce Motion.
 
 ## MinGlide 1.0.0 verification
 

@@ -39,6 +39,7 @@ xcrun swiftc -target "$target" -sdk "$sdk" -O -whole-module-optimization -warnin
     -o "$app/Contents/MacOS/MinGlide"
 cp Info.plist "$app/Contents/Info.plist"
 cp LICENSE "$app/Contents/Resources/LICENSE"
+cp Assets/MinGlide.icns "$app/Contents/Resources/MinGlide.icns"
 plutil -lint "$app/Contents/Info.plist"
 
 /usr/bin/codesign --force --options runtime --timestamp=none --sign "${SIGN_IDENTITY:--}" "$app"
