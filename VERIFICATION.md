@@ -23,13 +23,13 @@ Reviewed Glide v2.4.0 at commit `c20557b7aa5f70eccd71677d939492758a1675ee` from 
 
 - The user reported that, with page swipes off, Back navigation appeared to stop while Drawer Soft Close still returned to the starting frame. Soft Close held in the same ChatGPT window. Genie-style also failed, and Tuck and Expand triggered an in-app tray change.
 - The six bundled motions now move the window size directly toward the target size. Drawer keeps its 820 ms final glide and ends at the tile. Genie-style and Tuck and Expand fall back to the default Soft Close if either was saved in preferences.
-- The signed 1.1.2 bundle launched in place. The synthetic tests passed and verify that every remaining motion advances its width and height toward the target without reversing. Drawer acceptance in the ChatGPT window still needs a physical swipe.
+- The signed 1.1.2 bundle launched in place. The synthetic tests passed and verify that every remaining motion advances its width and height toward the target without reversing. On December 9, 2026, the user confirmed that Drawer Soft Close held the snap in the same ChatGPT window.
 
 ## MinGlide 1.1.1 snap completion
 
 - The reported case shows the ChatGPT window move to the left tile and then return to its starting frame. MinGlide 1.1.0 restored the original frame if its immediate final Accessibility read differed from the request.
 - MinGlide 1.1.1 keeps a frame that has already arrived, then uses up to four 40 ms waits for delayed size and position updates before restoring the original. Focus loss, a new swipe, pause, sleep and display changes cancel pending completion.
-- Synthetic checks passed for an already settled frame, a resize and move that become visible separately, a window clamped to its minimum size, and focus loss during the wait. The signed 1.1.1 bundle with the new icon verified and launched in place. The ChatGPT-window reproduction still needs a hands-on swipe after reauthorizing the new build.
+- Synthetic checks passed for an already settled frame, a resize and move that become visible separately, a window clamped to its minimum size, and focus loss during the wait. The signed 1.1.1 bundle with the new icon verified and launched in place. The user reproduced the snap-back in the ChatGPT window on 1.1.1.
 
 ## MinGlide 1.1.0 motion update
 
