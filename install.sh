@@ -37,5 +37,6 @@ Last step (macOS requires you to do this yourself):
 
 If your Mac also switches desktops on the swipe: System Settings → Trackpad →
 More Gestures → set "Swipe between full-screen applications" to three fingers.
+If a swipe also goes Back in the current app, turn "Swipe between pages" off there too.
 EOF
 fi
